@@ -1,23 +1,37 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../data/app_settings.dart';
 import '../data/collection_repository.dart';
 import '../models/category.dart';
 import '../models/collection_item.dart';
+import '../models/list_options.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/ios_nav_bar.dart';
 import '../widgets/item_card.dart';
+import '../widgets/item_row.dart';
+import '../widgets/list_toolbar.dart';
 import '../widgets/search_field.dart';
+import '../widgets/swipe_actions.dart';
 import 'add_edit_item_screen.dart';
 import 'item_detail_screen.dart';
 
 enum _StatusFilter { all, owned, wishlist, favorite }
 
-/// Bir kategoriye ait tüm ürünleri arama ve durum filtreleriyle listeler.
+/// Bir kategoriye ait tüm ürünleri arama, durum filtresi ve ızgara/liste
+/// geçişiyle listeler.
 class CategoryDetailScreen extends StatefulWidget {
   final CollectionRepository repository;
+  final AppSettings settings;
   final CollectionCategory category;
 
-  const CategoryDetailScreen({super.key, required this.repository, required this.category});
+  const CategoryDetailScreen({
+    super.key,
+    required this.repository,
+    required this.settings,
+    required this.category,
+  });
 
   @override
   State<CategoryDetailScreen> createState() => _CategoryDetailScreenState();
@@ -60,34 +74,41 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     return items;
   }
 
+  void _openDetail(CollectionItem item) async {
+    await Navigator.of(context).push(
+      CupertinoPageRoute(
+        builder: (_) => ItemDetailScreen(repository: widget.repository, itemId: item.id),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.category.label),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          await Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => AddEditItemScreen(
-                repository: widget.repository,
-                initialCategoryId: widget.category.id,
-              ),
-            ),
-          );
-        },
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Ekle'),
-      ),
       body: ValueListenableBuilder(
         valueListenable: widget.repository.box.listenable(),
         builder: (context, Box<Map> box, _) {
-          final items = _filtered();
+          final filtered = _filtered();
           return CustomScrollView(
             slivers: [
+              IosLargeTitleBar(
+                title: widget.category.label,
+                previousPageTitle: 'Kategoriler',
+                trailing: IosNavAddButton(
+                  onPressed: () => Navigator.of(context).push(
+                    CupertinoPageRoute(
+                      fullscreenDialog: true,
+                      builder: (_) => AddEditItemScreen(
+                        repository: widget.repository,
+                        initialCategoryId: widget.category.id,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,26 +118,37 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                         hintText: '${widget.category.label} içinde ara...',
                         onChanged: (v) => setState(() => _query = v),
                       ),
-                      const SizedBox(height: 14),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _filterChip('Tümü', _StatusFilter.all),
-                            const SizedBox(width: 8),
-                            _filterChip('Sahip olunan', _StatusFilter.owned),
-                            const SizedBox(width: 8),
-                            _filterChip('İstek listesi', _StatusFilter.wishlist),
-                            const SizedBox(width: 8),
-                            _filterChip('Favoriler', _StatusFilter.favorite),
-                          ],
-                        ),
+                      const SizedBox(height: 12),
+                      CupertinoSlidingSegmentedControl<_StatusFilter>(
+                        groupValue: _filter,
+                        onValueChanged: (value) {
+                          if (value == null) return;
+                          setState(() => _filter = value);
+                        },
+                        children: const {
+                          _StatusFilter.all: Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                            child: Text('Tümü', style: TextStyle(fontSize: 13)),
+                          ),
+                          _StatusFilter.owned: Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                            child: Text('Sahip', style: TextStyle(fontSize: 13)),
+                          ),
+                          _StatusFilter.wishlist: Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                            child: Text('İstek', style: TextStyle(fontSize: 13)),
+                          ),
+                          _StatusFilter.favorite: Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                            child: Text('Favori', style: TextStyle(fontSize: 13)),
+                          ),
+                        },
                       ),
                     ],
                   ),
                 ),
               ),
-              if (items.isEmpty)
+              if (filtered.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: EmptyState(
@@ -125,51 +157,66 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                     message: '"${widget.category.label}" kategorisinde bu filtreye uyan ürün bulunamadı.',
                   ),
                 )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
-                  sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 16,
-                      childAspectRatio: 0.72,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final item = items[index];
-                        return ItemCard(
-                          item: item,
-                          onTap: () async {
-                            await Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => ItemDetailScreen(
-                                  repository: widget.repository,
-                                  itemId: item.id,
-                                ),
-                              ),
-                            );
-                            if (mounted) setState(() {});
-                          },
-                        );
-                      },
-                      childCount: items.length,
-                    ),
+              else ...[
+                SliverToBoxAdapter(
+                  child: ListToolbar(
+                    itemCount: filtered.length,
+                    viewMode: widget.settings.viewMode,
+                    sort: widget.settings.sort,
                   ),
                 ),
+                ValueListenableBuilder<ItemSort>(
+                  valueListenable: widget.settings.sort,
+                  builder: (context, sort, _) {
+                    final sorted = filtered.sortedBy(sort);
+                    return ValueListenableBuilder<ItemViewMode>(
+                      valueListenable: widget.settings.viewMode,
+                      builder: (context, viewMode, _) {
+                        if (viewMode == ItemViewMode.list) {
+                          return SliverPadding(
+                            padding: const EdgeInsets.only(bottom: 32),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  final item = sorted[index];
+                                  return SwipeActions(
+                                    item: item,
+                                    repository: widget.repository,
+                                    child: ItemRow(item: item, onTap: () => _openDetail(item)),
+                                  );
+                                },
+                                childCount: sorted.length,
+                              ),
+                            ),
+                          );
+                        }
+                        return SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                          sliver: SliverGrid(
+                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 16,
+                              crossAxisSpacing: 16,
+                              childAspectRatio: 0.72,
+                            ),
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                final item = sorted[index];
+                                return ItemCard(item: item, onTap: () => _openDetail(item));
+                              },
+                              childCount: sorted.length,
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ],
             ],
           );
         },
       ),
-    );
-  }
-
-  Widget _filterChip(String label, _StatusFilter value) {
-    final selected = _filter == value;
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => setState(() => _filter = value),
     );
   }
 }

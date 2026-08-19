@@ -1,27 +1,32 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
 
+import '../data/app_settings.dart';
 import '../data/collection_repository.dart';
 import '../models/category.dart';
 import '../models/collection_item.dart';
+import '../theme/app_colors.dart';
 import '../widgets/category_card.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/ios_nav_bar.dart';
+import '../widgets/inset_group.dart';
 import '../widgets/item_card.dart';
 import '../widgets/search_field.dart';
 import '../widgets/section_header.dart';
-import '../widgets/stat_card.dart';
 import 'add_edit_item_screen.dart';
 import 'categories_screen.dart';
 import 'category_detail_screen.dart';
 import 'item_detail_screen.dart';
 
 /// Uygulamanın ana ekranı: kişisel karşılama, özet istatistikler, kategori
-/// kısayolları ve son eklenen ürünlerden oluşan modern bir kontrol paneli.
+/// kısayolları ve son eklenen ürünlerden oluşan sakin bir kontrol paneli.
 class HomeScreen extends StatefulWidget {
   final CollectionRepository repository;
+  final AppSettings settings;
 
-  const HomeScreen({super.key, required this.repository});
+  const HomeScreen({super.key, required this.repository, required this.settings});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -45,9 +50,18 @@ class _HomeScreenState extends State<HomeScreen> {
     return 'İyi akşamlar';
   }
 
+  void _openDetail(CollectionItem item) {
+    Navigator.of(context).push(
+      CupertinoPageRoute(
+        builder: (_) => ItemDetailScreen(repository: widget.repository, itemId: item.id),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.appColors;
     final dateFormat = DateFormat('d MMMM EEEE', 'tr_TR');
 
     return Scaffold(
@@ -61,47 +75,28 @@ class _HomeScreenState extends State<HomeScreen> {
 
           return CustomScrollView(
             slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                sliver: SliverToBoxAdapter(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _greeting,
-                              style: theme.textTheme.headlineSmall,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              dateFormat.format(DateTime.now()),
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Icon(
-                          Icons.auto_awesome_rounded,
-                          color: theme.colorScheme.onPrimaryContainer,
-                        ),
-                      ),
-                    ],
+              IosLargeTitleBar(
+                title: 'Koleksiyonum',
+                trailing: IosNavAddButton(
+                  onPressed: () => Navigator.of(context).push(
+                    CupertinoPageRoute(
+                      fullscreenDialog: true,
+                      builder: (_) => AddEditItemScreen(repository: widget.repository),
+                    ),
                   ),
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Text(
+                    '$_greeting · ${dateFormat.format(DateTime.now())}',
+                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.inkSecondary),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 sliver: SliverToBoxAdapter(
                   child: SearchField(
                     controller: _searchController,
@@ -115,16 +110,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (allItems.isEmpty)
                   SliverToBoxAdapter(
                     child: EmptyState(
-                      icon: Icons.collections_bookmark_rounded,
+                      icon: CupertinoIcons.square_stack_3d_up,
                       title: 'Koleksiyonun henüz boş',
                       message: 'İlk kitabını, Lego setini ya da Hot Wheels arabanı ekleyerek defterini oluşturmaya başla.',
                       action: FilledButton.icon(
                         onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
+                          CupertinoPageRoute(
+                            fullscreenDialog: true,
                             builder: (_) => AddEditItemScreen(repository: widget.repository),
                           ),
                         ),
-                        icon: const Icon(Icons.add_rounded),
+                        icon: const Icon(CupertinoIcons.add),
                         label: const Text('İlk ürünü ekle'),
                       ),
                     ),
@@ -132,27 +128,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 else ...[
                   SliverToBoxAdapter(child: _buildStats(stats)),
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
                     sliver: SliverToBoxAdapter(
                       child: SectionHeader(
                         title: 'Kategoriler',
                         actionLabel: 'Tümü',
                         onAction: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => CategoriesScreen(repository: widget.repository),
+                          CupertinoPageRoute(
+                            builder: (_) => CategoriesScreen(
+                              repository: widget.repository,
+                              settings: widget.settings,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                     sliver: SliverGrid(
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         mainAxisSpacing: 14,
                         crossAxisSpacing: 14,
-                        childAspectRatio: 1.35,
+                        childAspectRatio: 1.15,
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (context, index) {
@@ -162,9 +161,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             category: category,
                             itemCount: count,
                             onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
+                              CupertinoPageRoute(
                                 builder: (_) => CategoryDetailScreen(
                                   repository: widget.repository,
+                                  settings: widget.settings,
                                   category: category,
                                 ),
                               ),
@@ -176,7 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
                     sliver: SliverToBoxAdapter(
                       child: SectionHeader(title: 'Son eklenenler'),
                     ),
@@ -185,7 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: SizedBox(
                       height: 236,
                       child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                         scrollDirection: Axis.horizontal,
                         itemCount: recentItems.length,
                         separatorBuilder: (_, __) => const SizedBox(width: 14),
@@ -193,23 +193,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           final item = recentItems[index];
                           return SizedBox(
                             width: 150,
-                            child: ItemCard(
-                              item: item,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => ItemDetailScreen(
-                                    repository: widget.repository,
-                                    itemId: item.id,
-                                  ),
-                                ),
-                              ),
-                            ),
+                            child: ItemCard(item: item, onTap: () => _openDetail(item)),
                           );
                         },
                       ),
                     ),
                   ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 110)),
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
+                  ),
                 ],
               ],
             ],
@@ -221,56 +213,66 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildStats(CollectionStats stats) {
     final currency = NumberFormat.currency(locale: 'tr_TR', symbol: '₺', decimalDigits: 0);
-    return SizedBox(
-      height: 148,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-        scrollDirection: Axis.horizontal,
-        children: [
-          StatCard(
-            label: 'Toplam ürün',
-            value: '${stats.totalItems}',
-            icon: Icons.inventory_2_rounded,
-            color: Colors.indigo,
-          ),
-          const SizedBox(width: 12),
-          StatCard(
-            label: 'Kategori',
-            value: '${stats.totalCategories}',
-            icon: Icons.category_rounded,
-            color: Colors.teal,
-          ),
-          const SizedBox(width: 12),
-          StatCard(
-            label: 'Koleksiyon değeri',
-            value: currency.format(stats.totalValue),
-            icon: Icons.payments_rounded,
-            color: Colors.orange,
-          ),
-          const SizedBox(width: 12),
-          StatCard(
-            label: 'Favoriler',
-            value: '${stats.favoriteCount}',
-            icon: Icons.favorite_rounded,
-            color: Colors.redAccent,
-          ),
-        ],
-      ),
+    return InsetSection(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _StatCell(
+                icon: CupertinoIcons.cube_box,
+                label: 'Toplam ürün',
+                value: '${stats.totalItems}',
+              ),
+            ),
+            _statDivider(context),
+            Expanded(
+              child: _StatCell(
+                icon: CupertinoIcons.square_grid_2x2,
+                label: 'Kategori',
+                value: '${stats.totalCategories}',
+              ),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: _StatCell(
+                icon: CupertinoIcons.money_dollar,
+                label: 'Koleksiyon değeri',
+                value: currency.format(stats.totalValue),
+              ),
+            ),
+            _statDivider(context),
+            Expanded(
+              child: _StatCell(
+                icon: CupertinoIcons.heart,
+                label: 'Favoriler',
+                value: '${stats.favoriteCount}',
+              ),
+            ),
+          ],
+        ),
+      ],
     );
+  }
+
+  Widget _statDivider(BuildContext context) {
+    return Container(width: 0.5, color: context.appColors.separator);
   }
 
   Widget _buildSearchResults(List<CollectionItem> results) {
     if (results.isEmpty) {
       return SliverToBoxAdapter(
         child: EmptyState(
-          icon: Icons.search_off_rounded,
+          icon: CupertinoIcons.search,
           title: 'Sonuç bulunamadı',
           message: '"$_query" ile eşleşen bir ürün yok.',
         ),
       );
     }
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       sliver: SliverGrid(
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
@@ -281,17 +283,37 @@ class _HomeScreenState extends State<HomeScreen> {
         delegate: SliverChildBuilderDelegate(
           (context, index) {
             final item = results[index];
-            return ItemCard(
-              item: item,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ItemDetailScreen(repository: widget.repository, itemId: item.id),
-                ),
-              ),
-            );
+            return ItemCard(item: item, onTap: () => _openDetail(item));
           },
           childCount: results.length,
         ),
+      ),
+    );
+  }
+}
+
+class _StatCell extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _StatCell({required this.icon, required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.appColors;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: colors.accent, size: 20),
+          const SizedBox(height: 10),
+          Text(value, style: theme.textTheme.headlineMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 2),
+          Text(label, style: theme.textTheme.bodySmall?.copyWith(color: colors.inkSecondary)),
+        ],
       ),
     );
   }

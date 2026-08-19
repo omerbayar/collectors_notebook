@@ -9,41 +9,41 @@ class CollectionCategory {
   final String id;
   final String label;
   final IconData icon;
-  final List<Color> gradient;
+  final Color tone;
 
   const CollectionCategory({
     required this.id,
     required this.label,
     required this.icon,
-    required this.gradient,
+    required this.tone,
   });
 
   static const books = CollectionCategory(
     id: 'books',
     label: 'Kitaplar',
     icon: Icons.menu_book_rounded,
-    gradient: [Color(0xFF6D5DF6), Color(0xFF9C6DF6)],
+    tone: Color(0xFF5B6CB8),
   );
 
   static const lego = CollectionCategory(
     id: 'lego',
     label: 'Lego',
     icon: Icons.extension_rounded,
-    gradient: [Color(0xFFFF7A45), Color(0xFFFFB454)],
+    tone: Color(0xFFC97B2E),
   );
 
   static const hotWheels = CollectionCategory(
     id: 'hot_wheels',
     label: 'Hot Wheels',
     icon: Icons.directions_car_filled_rounded,
-    gradient: [Color(0xFFFF4D6D), Color(0xFFFF8A5B)],
+    tone: Color(0xFFC0455C),
   );
 
   static const other = CollectionCategory(
     id: 'other',
     label: 'Muhtelif',
     icon: Icons.auto_awesome_rounded,
-    gradient: [Color(0xFF10B981), Color(0xFF34D8C6)],
+    tone: Color(0xFF3E8E7E),
   );
 
   static const List<CollectionCategory> builtIn = [books, lego, hotWheels, other];
@@ -55,8 +55,18 @@ class CollectionCategory {
         id: id,
         label: id,
         icon: Icons.category_rounded,
-        gradient: other.gradient,
+        tone: other.tone,
       ),
     );
+  }
+
+  /// Karanlık temada rozet/ikon tonunu biraz açarak okunabilirliği korur.
+  Color toneFor(Brightness brightness) {
+    if (brightness == Brightness.light) return tone;
+    final hsl = HSLColor.fromColor(tone);
+    return hsl
+        .withLightness((hsl.lightness + 0.16).clamp(0.0, 1.0))
+        .withSaturation((hsl.saturation - 0.08).clamp(0.0, 1.0))
+        .toColor();
   }
 }

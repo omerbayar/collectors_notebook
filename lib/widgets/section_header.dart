@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 /// Ana ekrandaki bölüm başlıkları (opsiyonel "Tümünü gör" aksiyonuyla).
 class SectionHeader extends StatelessWidget {
   final String title;
@@ -16,6 +18,7 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.appColors;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -23,6 +26,7 @@ class SectionHeader extends StatelessWidget {
         if (actionLabel != null)
           TextButton(
             onPressed: onAction,
+            style: TextButton.styleFrom(foregroundColor: colors.accent),
             child: Text(actionLabel!),
           ),
       ],

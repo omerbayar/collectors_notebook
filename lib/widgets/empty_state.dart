@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 /// Bir liste boş olduğunda gösterilen, kullanıcıyı yönlendiren durum widget'ı.
 class EmptyState extends StatelessWidget {
   final IconData icon;
@@ -18,6 +20,7 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.appColors;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
       child: Column(
@@ -26,24 +29,22 @@ class EmptyState extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer,
+              color: colors.accentSoft,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 36, color: theme.colorScheme.onPrimaryContainer),
+            child: Icon(icon, size: 32, color: colors.accent),
           ),
           const SizedBox(height: 20),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            style: theme.textTheme.bodyMedium?.copyWith(color: colors.inkSecondary),
           ),
           if (action != null) ...[
             const SizedBox(height: 20),

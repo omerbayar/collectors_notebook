@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../models/category.dart';
+import '../theme/app_colors.dart';
 
-/// Ana ekrandaki kategori grid'inde kullanılan gradyanlı kart.
+/// Ana ekran ve Kategoriler sekmesindeki kategori kartı — beyaz yüzey ve
+/// kategori tonunda kare bir ikon rozeti (gradyan yok).
 class CategoryCard extends StatelessWidget {
   final CollectionCategory category;
   final int itemCount;
@@ -17,55 +19,45 @@ class CategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.appColors;
+    final tone = category.toneFor(theme.brightness);
+
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(26),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: category.gradient,
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(26),
-          boxShadow: [
-            BoxShadow(
-              color: category.gradient.last.withValues(alpha: 0.35),
-              blurRadius: 18,
-              offset: const Offset(0, 10),
-            ),
-          ],
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: colors.separator, width: 0.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.22),
-                borderRadius: BorderRadius.circular(14),
+                color: tone.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(category.icon, color: Colors.white, size: 22),
+              child: Icon(category.icon, color: tone, size: 20),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             Text(
               category.label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-              ),
+              style: theme.textTheme.titleSmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 2),
             Text(
               '$itemCount ürün',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.85),
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: colors.inkSecondary),
             ),
           ],
         ),

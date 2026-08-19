@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 
-/// Uygulama genelinde kullanılan yuvarlak, modern arama çubuğu.
+/// Uygulama genelinde kullanılan arama çubuğu — iOS'un yerel arama alanı
+/// görünümünde (`CupertinoSearchTextField`). Dış API (`controller`,
+/// `hintText`, `onChanged`) sabit kalır; çağıran ekranlar değişmez.
 class SearchField extends StatelessWidget {
   final TextEditingController controller;
   final String hintText;
@@ -15,32 +17,14 @@ class SearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return TextField(
+    return CupertinoSearchTextField(
       controller: controller,
+      placeholder: hintText,
       onChanged: onChanged,
-      textInputAction: TextInputAction.search,
-      decoration: InputDecoration(
-        hintText: hintText,
-        prefixIcon: Icon(Icons.search_rounded, color: theme.colorScheme.onSurfaceVariant),
-        suffixIcon: ValueListenableBuilder<TextEditingValue>(
-          valueListenable: controller,
-          builder: (context, value, _) {
-            if (value.text.isEmpty) return const SizedBox.shrink();
-            return IconButton(
-              icon: const Icon(Icons.close_rounded),
-              onPressed: () {
-                controller.clear();
-                onChanged?.call('');
-              },
-            );
-          },
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide.none,
-        ),
-      ),
+      onSuffixTap: () {
+        controller.clear();
+        onChanged?.call('');
+      },
     );
   }
 }

@@ -1,7 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../data/app_settings.dart';
 import '../data/collection_repository.dart';
-import 'add_edit_item_screen.dart';
+import '../theme/app_colors.dart';
 import 'categories_screen.dart';
 import 'home_screen.dart';
 import 'item_list_screen.dart';
@@ -9,8 +12,9 @@ import 'item_list_screen.dart';
 /// Alt gezinme çubuğunu ve ana sekmeleri barındıran kök iskelet.
 class RootShell extends StatefulWidget {
   final CollectionRepository repository;
+  final AppSettings settings;
 
-  const RootShell({super.key, required this.repository});
+  const RootShell({super.key, required this.repository, required this.settings});
 
   @override
   State<RootShell> createState() => _RootShellState();
@@ -18,67 +22,72 @@ class RootShell extends StatefulWidget {
 
 class _RootShellState extends State<RootShell> {
   int _index = 0;
+  late final List<Widget> _pages = [
+    HomeScreen(repository: widget.repository, settings: widget.settings),
+    CategoriesScreen(repository: widget.repository, settings: widget.settings),
+    ItemListScreen(
+      repository: widget.repository,
+      settings: widget.settings,
+      title: 'Favoriler',
+      emptyIcon: CupertinoIcons.heart,
+      emptyTitle: 'Favori ürün yok',
+      emptyMessage: 'Beğendiğin parçaları favorilere ekleyerek burada hızlıca bulabilirsin.',
+      itemsProvider: (r) => r.favorites,
+      prefillFavorite: true,
+    ),
+    ItemListScreen(
+      repository: widget.repository,
+      settings: widget.settings,
+      title: 'İstek Listesi',
+      emptyIcon: CupertinoIcons.bookmark,
+      emptyTitle: 'İstek listesi boş',
+      emptyMessage: 'Almayı planladığın parçaları istek listesine ekleyerek takip et.',
+      itemsProvider: (r) => r.wishlist,
+      prefillWishlist: true,
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      HomeScreen(repository: widget.repository),
-      CategoriesScreen(repository: widget.repository),
-      ItemListScreen(
-        repository: widget.repository,
-        title: 'Favoriler',
-        emptyIcon: Icons.favorite_border_rounded,
-        emptyTitle: 'Favori ürün yok',
-        emptyMessage: 'Beğendiğin parçaları favorilere ekleyerek burada hızlıca bulabilirsin.',
-        itemsProvider: (r) => r.favorites,
-      ),
-      ItemListScreen(
-        repository: widget.repository,
-        title: 'İstek Listesi',
-        emptyIcon: Icons.bookmark_border_rounded,
-        emptyTitle: 'İstek listesi boş',
-        emptyMessage: 'Almayı planladığın parçaları istek listesine ekleyerek takip et.',
-        itemsProvider: (r) => r.wishlist,
-      ),
-    ];
-
+    final colors = context.appColors;
     return Scaffold(
-      body: IndexedStack(index: _index, children: pages),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => AddEditItemScreen(repository: widget.repository),
+      body: IndexedStack(index: _index, children: _pages),
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: colors.separator, width: 0.5)),
+        ),
+        child: CupertinoTabBar(
+          currentIndex: _index,
+          backgroundColor: colors.canvas.withValues(alpha: 0.92),
+          activeColor: colors.accent,
+          inactiveColor: colors.inkSecondary,
+          onTap: (value) {
+            if (value != _index) HapticFeedback.selectionClick();
+            setState(() => _index = value);
+          },
+          items: const [
+            BottomNavigationBarItem(
+              icon: Icon(CupertinoIcons.house),
+              activeIcon: Icon(CupertinoIcons.house_fill),
+              label: 'Ana Sayfa',
             ),
-          );
-        },
-        child: const Icon(Icons.add_rounded),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Ana Sayfa',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view_rounded),
-            label: 'Kategoriler',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.favorite_border_rounded),
-            selectedIcon: Icon(Icons.favorite_rounded),
-            label: 'Favoriler',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bookmark_border_rounded),
-            selectedIcon: Icon(Icons.bookmark_rounded),
-            label: 'İstek Listesi',
-          ),
-        ],
+            BottomNavigationBarItem(
+              icon: Icon(CupertinoIcons.square_grid_2x2),
+              activeIcon: Icon(CupertinoIcons.square_grid_2x2_fill),
+              label: 'Kategoriler',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(CupertinoIcons.heart),
+              activeIcon: Icon(CupertinoIcons.heart_fill),
+              label: 'Favoriler',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(CupertinoIcons.bookmark),
+              activeIcon: Icon(CupertinoIcons.bookmark_fill),
+              label: 'İstek Listesi',
+            ),
+          ],
+        ),
       ),
     );
   }
